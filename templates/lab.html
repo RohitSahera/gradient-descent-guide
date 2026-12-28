@@ -1,0 +1,57 @@
+<div class="lab" id="gdLab">
+  <div class="labhead">
+    <div>
+      <strong>Batch gradient descent · live experiment</strong>
+      <small>Choose a point on the contour map, then update b and m using the real gradients.</small>
+    </div>
+    <span class="pill" id="stepPill">Step 0</span>
+  </div>
+  <div class="labbody">
+    <div class="live-stats">
+      <div><small>Current loss</small><b id="lossBadge">591.65</b></div>
+      <div><small>Baseline b</small><b id="bReadout">20.00</b></div>
+      <div><small>Slope m</small><b id="mReadout">5.00</b></div>
+      <div><small>Gradient (db, dm)</small><b id="gradReadout">−33.00, −6.80</b></div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <h3><span>1. Loss landscape · L(b,m)</span><small>Click to choose b and m</small></h3>
+        <canvas class="plot interactive" id="valley" aria-label="Contour map of the actual loss function over baseline b and slope m. Click to choose a starting parameter pair."></canvas>
+        <p>The dot is the current parameter pair. Contours closer to the centre have lower loss. The teal arrow shows the negative-gradient direction: the way to step downhill.</p>
+      </div>
+      <div class="view">
+        <h3><span>2. Prediction line · data fit</span><small id="paramReadout">b = 20.0 · m = 5.0</small></h3>
+        <canvas class="plot" id="fit" aria-label="The current prediction line compared with the five observed study-hour and score data points."></canvas>
+        <p>Teal dots are the observations. The orange line is the model's current prediction. Dashed vertical gaps are prediction errors.</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="slider-wrap">
+        <label for="lrRange"><span>Learning rate · α</span><output id="lrOut">0.20 · steady</output></label>
+        <input id="lrRange" type="range" min="0.01" max="2.20" step="0.01" value="0.20">
+        <small class="range-hint">For this scaled example, values below 2 converge; values near 2 can oscillate, and values at 2 do not converge and values above 2 diverge.</small>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="stepBtn" type="button">Step once</button>
+        <button class="btn primary" id="runBtn" type="button">Auto-run</button>
+        <button class="btn" id="resetBtn" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="lab-bottom-grid">
+      <div class="lab-bottom-info">
+        <div class="explain" aria-live="polite">
+          <span id="message">Start at b = 20 and m = 5. Both gradients are negative, so subtracting them moves both parameters upward and reduces the loss.</span>
+        </div>
+        <p class="note lab-note">The contour plot is calculated from the same loss function as the line plot. It is not a decorative valley or a separate animation: each point represents a real pair of model parameters.</p>
+      </div>
+      <div class="data-table-wrap live-history-wrap">
+        <table class="data-table iteration-table">
+          <thead><tr><th>Step</th><th>b</th><th>m</th><th>Loss</th></tr></thead>
+          <tbody id="historyBody">
+            <tr><td>0</td><td>20.000</td><td>5.000</td><td>591.650</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
