@@ -1,0 +1,352 @@
+<div class="gd-article" aria-label="A worked visual lesson on gradient descent">
+  <header class="top">
+    <div class="top-copy">
+      <p class="eyebrow">Machine learning · A worked visual guide</p>
+      <h1>Gradient descent:<br><em>finding the way down.</em></h1>
+      <p class="deck">We want to understand how a model improves, not just memorize an equation. So we’ll start with five observations, build a line that predicts them, measure how wrong it is, and update that line one careful step at a time.</p>
+      <div class="meta">
+        <span class="pill">Worked numerical example</span>
+        <span class="pill">Batch gradient descent</span>
+        <span class="pill">Interactive experiment</span>
+      </div>
+      <div class="intro"><b>What we should be able to do by the end:</b> calculate a loss, derive both gradients, perform a real parameter update, explain the learning rate, and read the same update in the graphs.</div>
+    </div>
+
+    <div class="cover" id="heroCover" role="group" aria-label="Conceptual animation of different starting guesses moving down a loss landscape" tabindex="0">
+      <canvas id="coverCanvas" aria-hidden="true"></canvas>
+      <div class="cover-title">Gradient descent</div>
+      <div class="cover-sub">A little journey downhill</div>
+      <div class="cover-caption">Conceptual view · click to drop a starting point</div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="section-head">
+      <p class="kicker">01 / Start with actual data</p>
+      <h2>What line are we trying to learn?</h2>
+      <p>Imagine we collected five observations. Each one records how many hours a student studied and the score they received. The points do not sit perfectly on one line, so we need a model that captures the overall pattern rather than passing through every point.</p>
+    </div>
+
+    <div class="split-row">
+      <div class="split-copy">
+        <div class="prose">
+          <p>For each study-hour value, the model produces a prediction. We’ll use a straight-line model with two adjustable parameters:</p>
+        </div>
+        <div class="equation">prediction = b + m x</div>
+        <div class="prose">
+          <p>To keep the numbers easy to work with, we centre and scale study hours:</p>
+        </div>
+        <div class="equation">x = (study hours − 3) / 2</div>
+        <div class="prose">
+          <p>So the five input values become <b>−1, −0.5, 0, 0.5, 1</b>. Here <b>b</b> is the predicted score at 3 study hours, and <b>m</b> is how much the prediction changes when study time increases by 2 hours. Centring the input keeps the arithmetic clean.</p>
+        </div>
+      </div>
+      <div class="split-side">
+        <div class="table-card-label">Observed dataset (n = 5)</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Obs.</th><th>Study hours</th><th>Score (y)</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>1</td><td>35</td></tr>
+              <tr><td>2</td><td>2</td><td>42</td></tr>
+              <tr><td>3</td><td>3</td><td>55</td></tr>
+              <tr><td>4</td><td>4</td><td>61</td></tr>
+              <tr><td>5</td><td>5</td><td>72</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="split-row split-row-wide-table">
+      <div class="split-copy">
+        <div class="prose">
+          <p>We’ll begin with a deliberately poor guess: <b>b = 20</b> and <b>m = 5</b>. That gives a low, fairly flat line underpredicting every observation.</p>
+        </div>
+        <p class="note"><b>Important:</b> these five values are a small teaching dataset, not evidence that studying a particular number of hours causes a particular score. We are using them to understand the optimization mechanics.</p>
+      </div>
+      <div class="split-side">
+        <div class="table-card-label">Initial predictions &amp; errors at b = 20, m = 5</div>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Hours</th><th>Scaled x</th><th>Actual y</th><th>Prediction</th><th>Error</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>−1</td><td>35</td><td>15</td><td>−20</td></tr>
+              <tr><td>2</td><td>−0.5</td><td>42</td><td>17.5</td><td>−24.5</td></tr>
+              <tr><td>3</td><td>0</td><td>55</td><td>20</td><td>−35</td></tr>
+              <tr><td>4</td><td>0.5</td><td>61</td><td>22.5</td><td>−38.5</td></tr>
+              <tr><td>5</td><td>1</td><td>72</td><td>25</td><td>−47</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <p class="kicker">02 / Give “wrong” a number</p>
+      <h2>How do we measure whether the line is bad?</h2>
+      <p>Looking at a graph is useful, but an algorithm needs a numerical score. We’ll compare every prediction with its observed score, square each error so positive and negative errors do not cancel, and average the result.</p>
+    </div>
+    <div class="equation">L(b,m) = (1 / 2n) Σ [predictionᵢ − yᵢ]²</div>
+    <div class="prose">
+      <p>Here <b>n = 5</b>, and the prediction for observation i is <b>b + m xᵢ</b>. The factor of 1/2 is included because it cancels the 2 that appears when we differentiate a squared error. It does not change which parameters give the smallest loss.</p>
+      <p>For our starting line, the errors are −20, −24.5, −35, −38.5 and −47. Squaring and adding them gives:</p>
+    </div>
+    <div class="equation-pair">
+      <div class="equation equation-small">400 + 600.25 + 1,225 + 1,482.25 + 2,209 = 5,916.5</div>
+      <div class="equation equation-small">L(20, 5) = 5,916.5 / (2 × 5) = <b>591.65</b></div>
+    </div>
+    <div class="prose">
+      <p>That number is our starting point. Gradient descent does not know what a “good-looking line” is. It only knows the loss function we gave it, and it tries to make that number smaller.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <p class="kicker">03 / Find the direction</p>
+      <h2>What does the gradient actually tell us?</h2>
+      <p>The loss depends on two parameters, b and m. So there are two questions: what happens to the loss if we nudge b, and what happens if we nudge m? Those two rates of change make the gradient.</p>
+    </div>
+    <div class="prose">
+      <p>Write the error for one observation as <b>eᵢ = b + m xᵢ − yᵢ</b>. Our loss is the average of the squared errors, with the factor of 1/2: <b>L(b,m) = (1 / 2n) Σ eᵢ²</b>.</p>
+    </div>
+    <div class="equation-pair">
+      <div class="equation-card">
+        <small>Derivative with respect to b (∂eᵢ/∂b = 1)</small>
+        <div class="equation">∂L / ∂b = (1 / n) Σ eᵢ</div>
+        <div class="equation equation-small">(−20 − 24.5 − 35 − 38.5 − 47) / 5 = <b>−33</b></div>
+      </div>
+      <div class="equation-card">
+        <small>Derivative with respect to m (∂eᵢ/∂m = xᵢ)</small>
+        <div class="equation">∂L / ∂m = (1 / n) Σ (eᵢ xᵢ)</div>
+        <div class="equation equation-small">[20 + 12.25 + 0 − 19.25 − 47] / 5 = <b>−6.8</b></div>
+      </div>
+    </div>
+    <div class="prose">
+      <p>So the gradient is <b>(−33, −6.8)</b>. It points in the direction where the loss increases fastest. Both components are negative, which tells us that increasing b and increasing m will reduce the loss from this starting point. The downhill direction is the opposite of the gradient.</p>
+    </div>
+    <div class="concept-pair">
+      <div><b>Gradient · uphill</b><span>(−33, −6.8)</span><small>Direction of steepest increase in loss.</small></div>
+      <div><b>Negative gradient · downhill</b><span>(+33, +6.8)</span><small>Direction that locally decreases the loss fastest.</small></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <p class="kicker">04 / Make one real update</p>
+      <h2>Turn the gradient into a better line</h2>
+      <p>The learning rate, usually written as α (alpha), controls how much of the gradient we follow. We’ll choose α = 0.2 for this first worked step.</p>
+    </div>
+    <div class="equation">new parameter = old parameter − α × gradient</div>
+    <div class="prose">
+      <p>Update b and m using the gradients we just calculated. Both updates use the <b>same old parameter values</b>; they happen together, not one after the other.</p>
+    </div>
+    <div class="equation-pair">
+      <div class="equation equation-small">b new = 20 − 0.2(−33) = <b>26.6</b></div>
+      <div class="equation equation-small">m new = 5 − 0.2(−6.8) = <b>6.36</b></div>
+    </div>
+    <div class="prose">
+      <p>Now the model is <b>prediction = 26.6 + 6.36x</b>. Its predictions are 20.24, 23.42, 26.6, 29.78 and 32.96. The new loss is <b>386.8444</b>, down from 591.65. One update has made the line better according to our chosen loss function.</p>
+      <p>Notice what happened: we did not tell the model “raise the line by 6.6” or “make the slope 6.36”. The gradients and learning rate calculated those changes from the data.</p>
+    </div>
+    <div class="result-strip">
+      <div><small>Starting loss</small><b>591.65</b></div>
+      <div><small>After one update</small><b>386.84</b></div>
+      <div><small>Loss reduction</small><b>34.61%</b></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="split-row">
+      <div class="split-copy">
+        <div class="section-head">
+          <p class="kicker">05 / Repeat, don't guess</p>
+          <h2>What happens over several updates?</h2>
+          <p>Every step repeats the same routine: calculate predictions, calculate errors, calculate both gradients, update both parameters, and measure the new loss.</p>
+        </div>
+        <p class="note">With <b>α = 0.2</b>, the values on the right are calculated directly from the five observations and gradient formulas above. The interactive lab next lets us run and inspect every step live.</p>
+      </div>
+      <div class="split-side">
+        <div class="table-card-label">First 5 iterations (α = 0.20)</div>
+        <div class="data-table-wrap">
+          <table class="data-table iteration-table">
+            <thead><tr><th>Step</th><th>b</th><th>m</th><th>Loss</th></tr></thead>
+            <tbody>
+              <tr><td>0 · Start</td><td>20.000</td><td>5.000</td><td>591.650</td></tr>
+              <tr><td>1</td><td>26.600</td><td>6.360</td><td>386.844</td></tr>
+              <tr><td>2</td><td>31.880</td><td>7.584</td><td>254.275</td></tr>
+              <tr><td>3</td><td>36.104</td><td>8.686</td><td>168.221</td></tr>
+              <tr><td>4</td><td>39.483</td><td>9.677</td><td>112.167</td></tr>
+              <tr><td>5</td><td>42.187</td><td>10.569</td><td>75.498</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <p class="kicker">06 / Now make the idea visible</p>
+      <h2>Watch both parameters learn</h2>
+      <p>The left plot shows the loss landscape over the two parameters b and m. Each contour is a set of parameter pairs with the same loss. The right plot shows the line those parameters produce against the five observations. When we take a step, both views update from the same calculation.</p>
+    </div>
+    <div class="lab" id="gdLab">
+      <div class="labhead">
+        <div>
+          <strong>Batch gradient descent · live experiment</strong>
+          <small>Choose a point on the contour map, then update b and m using the real gradients.</small>
+        </div>
+        <span class="pill" id="stepPill">Step 0</span>
+      </div>
+      <div class="labbody">
+        <div class="live-stats">
+          <div><small>Current loss</small><b id="lossBadge">591.65</b></div>
+          <div><small>Baseline b</small><b id="bReadout">20.00</b></div>
+          <div><small>Slope m</small><b id="mReadout">5.00</b></div>
+          <div><small>Gradient (db, dm)</small><b id="gradReadout">−33.00, −6.80</b></div>
+        </div>
+        <div class="views">
+          <div class="view">
+            <h3><span>1. Loss landscape · L(b,m)</span><small>Click to choose b and m</small></h3>
+            <canvas class="plot interactive" id="valley" aria-label="Contour map of the actual loss function over baseline b and slope m. Click to choose a starting parameter pair."></canvas>
+            <p>The dot is the current parameter pair. Contours closer to the centre have lower loss. The teal arrow shows the negative-gradient direction: the way to step downhill.</p>
+          </div>
+          <div class="view">
+            <h3><span>2. Prediction line · data fit</span><small id="paramReadout">b = 20.0 · m = 5.0</small></h3>
+            <canvas class="plot" id="fit" aria-label="The current prediction line compared with the five observed study-hour and score data points."></canvas>
+            <p>Teal dots are the observations. The orange line is the model's current prediction. Dashed vertical gaps are prediction errors.</p>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="slider-wrap">
+            <label for="lrRange"><span>Learning rate · α</span><output id="lrOut">0.20 · steady</output></label>
+            <input id="lrRange" type="range" min="0.01" max="2.20" step="0.01" value="0.20">
+            <small class="range-hint">For this scaled example, values below 2 converge; values near 2 can oscillate, and values at 2 do not converge and values above 2 diverge.</small>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="stepBtn" type="button">Step once</button>
+            <button class="btn primary" id="runBtn" type="button">Auto-run</button>
+            <button class="btn" id="resetBtn" type="button">Reset</button>
+          </div>
+        </div>
+        <div class="lab-bottom-grid">
+          <div class="lab-bottom-info">
+            <div class="explain" aria-live="polite">
+              <span id="message">Start at b = 20 and m = 5. Both gradients are negative, so subtracting them moves both parameters upward and reduces the loss.</span>
+            </div>
+            <p class="note lab-note">The contour plot is calculated from the same loss function as the line plot. It is not a decorative valley or a separate animation: each point represents a real pair of model parameters.</p>
+          </div>
+          <div class="data-table-wrap live-history-wrap">
+            <table class="data-table iteration-table">
+              <thead><tr><th>Step</th><th>b</th><th>m</th><th>Loss</th></tr></thead>
+              <tbody id="historyBody">
+                <tr><td>0</td><td>20.000</td><td>5.000</td><td>591.650</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <p class="kicker">07 / Why the learning rate matters</p>
+      <h2>Why not take the biggest step possible?</h2>
+      <p>The gradient tells us which way is downhill, but the learning rate decides how far we move in that direction. A direction can be correct while the step is too large.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <b>01 · TOO SMALL</b>
+        <h3>Slow climb down</h3>
+        <p>Updates reduce the loss, but progress is slow. We may need many iterations to reach the minimum.</p>
+      </div>
+      <div class="step">
+        <b>02 · REASONABLE</b>
+        <h3>Steady convergence</h3>
+        <p>The loss falls smoothly and the parameter pair settles right into the minimum-loss valley.</p>
+      </div>
+      <div class="step">
+        <b>03 · TOO LARGE</b>
+        <h3>Overshoot &amp; diverge</h3>
+        <p>An update crosses the bottom of the valley, bouncing side to side or making the loss blow up.</p>
+      </div>
+    </div>
+    <div class="prose">
+      <p>Because we centred and scaled x, the two curvature values for this particular loss surface are 1 and 0.5. That makes a constant learning rate between 0 and 2 stable for this example. Near 2, one parameter direction can oscillate strongly. At exactly 2, the b update does not shrink; above 2, it diverges. This threshold is specific to this model and scaling—not a universal learning-rate rule.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <p class="kicker">08 / Put the steps into code</p>
+      <h2>The algorithm is a small loop</h2>
+      <p>This Python code performs exactly the calculation used by the interactive lab. It uses every observation to calculate each gradient, so this is batch gradient descent.</p>
+    </div>
+    <pre class="code"><code>import numpy as np
+
+hours = np.array([1, 2, 3, 4, 5], dtype=float)
+y = np.array([35, 42, 55, 61, 72], dtype=float)
+
+# Centre and scale the input: [-1, -0.5, 0, 0.5, 1]
+x = (hours - 3) / 2
+
+b = 20.0
+m = 5.0
+learning_rate = 0.20
+
+for step in range(100):
+    predictions = b + m * x
+    errors = predictions - y
+
+    loss = np.mean(errors ** 2) / 2
+    db = np.mean(errors)
+    dm = np.mean(errors * x)
+
+    # Both updates use gradients from the same old parameters.
+    b = b - learning_rate * db
+    m = m - learning_rate * dm
+
+print("b:", b)
+print("m:", m)</code></pre>
+    <div class="prose">
+      <p>The order matters: first calculate both gradients from the current predictions, then update both parameters. If we update b before calculating the gradient for m, we would accidentally mix two different parameter states.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <p class="kicker">09 / Know what the result means</p>
+      <h2>Where does the algorithm end up?</h2>
+    </div>
+    <div class="result-strip">
+      <div><small>Best baseline b</small><b>53.0</b></div>
+      <div><small>Best slope m</small><b>18.6</b></div>
+      <div><small>Minimum loss</small><b>0.91</b></div>
+    </div>
+    <div class="prose">
+      <p>For these five observations, the minimum-loss line is approximately <b>b = 53</b> and <b>m = 18.6</b>. Remember what those parameters mean: 53 is the predicted score at 3 study hours, and 18.6 is the predicted change across 2 additional study hours.</p>
+      <p>In the original, unscaled study-hours variable, this same line is approximately <b>score = 25.1 + 9.3 × hours</b>. The minimum loss is about <b>0.91</b>, not zero. That is expected: the five observations do not lie perfectly on a straight line. The goal is not to force every point onto the line; it is to find the parameters that minimize the chosen squared-error loss.</p>
+      <p>This example is linear regression, whose squared-error loss is a convex bowl with one global minimum. Neural networks can have much more complicated loss surfaces, but the central operation is the same: calculate a gradient and adjust parameters in the negative-gradient direction.</p>
+      <p>One final caution: reducing training loss only means the model fits these five examples better. It does not prove that study hours cause higher scores or that the model will predict new students accurately. For that, we would need more data and a separate test set.</p>
+    </div>
+  </section>
+
+  <section class="section references">
+    <div class="section-head">
+      <p class="kicker">10 / Continue learning</p>
+      <h2>Good next explanations</h2>
+      <p>These are worth opening after working through the numbers above. The first develops the mathematical treatment; the second builds a visual intuition for gradient descent in machine learning.</p>
+    </div>
+    <ul class="reference-list">
+      <li><a href="https://cs229.stanford.edu/notes_archive/cs229-notes-all/cs229-notes1.pdf" target="_blank" rel="noopener noreferrer">Stanford CS229 · Supervised Learning and Gradient Descent</a><span>Lecture notes with the cost function, gradient update and batch gradient descent.</span></li>
+      <li><a href="https://www.3blue1brown.com/lessons/gradient-descent/" target="_blank" rel="noopener noreferrer">3Blue1Brown · Gradient descent, how neural networks learn</a><span>A visual explanation of loss, gradients and parameter updates.</span></li>
+      <li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LinearRegression.html" target="_blank" rel="noopener noreferrer">scikit-learn · LinearRegression</a><span>Reference for ordinary least-squares linear regression and its fitted coefficients.</span></li>
+    </ul>
+  </section>
+
+  <footer class="foot">Rohit Sahera · Machine learning notes<br>All interactive calculations run in your browser. No data is sent anywhere.</footer>
+</div>
